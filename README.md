@@ -1,5 +1,7 @@
 # HealthPulse India
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_Website-00897B?style=for-the-badge&logo=posit&logoColor=white)](https://01a2ae1b-aaf8-f31f-8b22-119ab100b8b0.share.connect.posit.cloud/)
+
 **An interactive R Shiny lab for comparing classifiers and evaluating historical forecasts.**
 
 [Run locally](#run-locally) · [Model results](#model-results) · [Data sources](#data-sources) · [Publish the app](DEPLOY.md)
