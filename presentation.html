@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HealthPulse India | Seven graphs in R</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#132f48;font:16px/1.55 system-ui, sans-serif}main{max-width:1180px;margin:auto;padding:25px 4%}
+header,nav,.top,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #c7d6da;padding-bottom:16px;font-size:19px;font-weight:750}small,.tag{color:#086d68;font-size:12px;letter-spacing:1.4px;font-weight:750;text-transform:uppercase}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:11px 0 8px;letter-spacing:-1px}
+h2{font-size:22px;line-height:1.3;margin:8px 0}nav{justify-content:start;margin:23px 0 24px;gap:6px}
+button,select{font:inherit;font-size:14px;color:inherit;cursor:pointer;padding:9px 13px;border-radius:8px;background:white;border:1px solid #cad9de;max-width:100%}
+button[aria-current=true],#next{background:#13334c;color:white;border-color:#13334c}button:hover{border-color:#07817a}button:disabled{opacity:.45}
+article{background:white;border:1px solid #d5e0e4;border-radius:18px;padding:clamp(14px,2.4vw,30px)}
+section{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:20px;align-items:center}aside{background:#edf7f5;border-radius:12px;padding:21px}p{margin:8px 0 14px;color:#345268;font-size:15px}
+code{font-size:14px;color:#214d77}hr{border:0;border-top:1px solid #c7deda;margin:15px 0}
+#chart{height:410px;width:100%;min-width:0}footer{margin:18px 0}a{color:#07645f}details{border-top:1px solid #dfebed;padding-top:12px;font-size:14px;overflow:auto}summary{cursor:pointer;font-weight:650}
+table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;border-bottom:1px solid #e4eef0;text-align:left}
+@media(max-width:780px){section{display:block}main{padding:15px}#chart{height:335px}nav button{font-size:12px;padding:7px}aside{margin-bottom:15px}header small{font-size:10px}}
+</style></head>
+<body><main><header>HealthPulse India <small>R practical &nbsp; / &nbsp; ggplot2 + Plotly</small></header>
+<nav aria-label="Choose chart"></nav><article>
+<div class="top"><div><div class="tag" id="tag"></div><h1 id="heading"></h1></div><select id="choice" aria-label="Select state or prediction method"></select></div>
+<section><div id="chart"></div><aside aria-live="polite"><small>How to read it</small><h2 id="idea"></h2><p id="explain"></p><hr><small>What I would say</small><p id="note"></p><code id="fn"></code></aside></section>
+<details><summary>View the numbers</summary><table id="numbers"></table></details>
+</article><footer><button id="back">Previous</button><span id="counter"></span><button id="next">Next graph</button></footer>
+<p id="source"></p></main>
+<script>
+const id=s=>document.getElementById(s),teal='#087F78',blue='#345CAB',nav=document.querySelector('nav');
+const labels=['Bar','Histogram','Pie','Box plot','Heatmap','Line','Regression'];
+const notes=[
+['Diabetes label counts','Compare the heights','Each bar counts profiles with one label. The categories have no numerical order.','The simulation has 2,114 No and 886 Yes labels. Always guessing No would already give about 70.5% accuracy on this full dataset.','geom_bar()'],
+['Age distribution','Read the age intervals','Each touching bar covers seven years. For example, 18 to 24 includes age 24 and stops before 25.','Ages range from 18 to 80. The groups are fairly even. Ages 39 to 45 form the largest group with 355 profiles.','geom_histogram()'],
+['COVID test label proportions','Look at the share of the whole','Each slice shows a fraction of the same 3,000 profiles. Hover over a slice for its count.','There are 1,102 positive labels (36.73%) and 1,898 negative labels (63.27%). These are simulated answers, not model predictions.','plot_ly(type = "pie")'],
+['Age by diabetes label','Compare the middle lines','The line marks the median age. The box covers the middle half of ages. Whiskers reach the outer observations within 1.5 box lengths.','The median is 45 years for No and 58.5 for Yes. The ages overlap, so age alone cannot separate the two groups.','geom_boxplot()'],
+['Symptom relationships','Read a row and a column','Each cell gives the correlation of two 0/1 inputs. Values near zero show a weak linear relationship. Each symptom matches itself perfectly.','Ignoring the diagonal, fever and cough have the largest correlation, about 0.25. This is a weak association in the simulated profiles.','cor() + geom_tile()'],
+['Monthly COVID test positivity','Follow the line through time','Each point shows the percentage of tests reported positive that month. The line connects observations in date order.','','geom_line() + geom_point()'],
+['Actual and predicted positivity','Compare with the dashed line','Each dot is one state or union territory in one test month. Above the line is an overestimate. Below is an underestimate.','','geom_point() + geom_abline()']];
+let current=0;const choice=id('choice');
+function start(){
+ labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=(i+1)+'  '+l;b.onclick=()=>show(i);nav.append(b)});
+ id('next').onclick=()=>show((current+1)%7);id('back').onclick=()=>show(current-1);choice.onchange=draw;show(0)
+}
+function show(i){
+ current=i;[...nav.children].forEach((b,j)=>b.setAttribute('aria-current',i===j));choice.hidden=i<5;choice.innerHTML='';
+ if(i===5)charts.slice(5,40).forEach((c,j)=>choice.add(new Option(c.data[0].name,j+5,false,c.data[0].name==='Gujarat')));
+ if(i===6)['Multiple regression','Simple regression','Previous month'].forEach((v,j)=>choice.add(new Option(v,j+40)));
+ id('tag').textContent=i<5?'Simulated profiles   /   n = 3,000':i===5?'Government records   /   May 2020 – Jan 2021':'Historical test   /   70 observations   /   Dec 2020 – Jan 2021';
+ ['heading','idea','explain','note','fn'].forEach((s,j)=>id(s).textContent=notes[i][j]);
+ id('counter').textContent=(i+1)+' of 7';id('back').disabled=!i;id('next').textContent=i===6?'Start again':'Next graph';
+ id('source').innerHTML=i<5?'Source · HealthPulse synthetic CSV. Fictional profiles for learning only. These values cannot estimate disease prevalence or diagnose anyone.':'Source · <a href="https://sansad.in/getFile/loksabhaquestions/annex/175/AU2014.pdf?source=pqals">Ministry of Health and Family Welfare, Lok Sabha question 2014, Annexure I</a>. Historical rates only.';
+ document.querySelector('details').open=false;draw()
+}
+function draw(){
+ const i=current,t=charts[i<5?i:Number(choice.value)].data[0],small=innerWidth<600;
+ let a={gridcolor:'#e4edf1',zeroline:false,automargin:true},x={...a},y={...a},d,rows,head;
+ const opt={margin:{l:56,r:22,t:30,b:58},font:{family:'Arial',size:13,color:'#224661'},showlegend:false,xaxis:x,yaxis:y,hovermode:'closest'};
+ if(i<2){
+ let names=i===0?['No','Yes']:t.x.map(n=>(n-3.5)+'–'+(n+2.5));
+ head=[i?'Age in years':'Diabetes label','Profiles'];rows=names.map((n,j)=>[n,t.y[j]]);
+ d={type:'bar',x:names,y:t.y,marker:{color:i?blue:[blue,teal]},text:t.y.map(String),textposition:'outside',hovertemplate:'%{x} · %{y:,} profiles<extra></extra>'};
+ x.type='category';x.title=head[0];y.title=head[1];y.range=[0,Math.max(...t.y)*1.17];opt.bargap=i?0.015:0.4
+ }else if(i===2){
+ head=['COVID label','Profiles','Share'];rows=t.labels.map((v,j)=>[v,t.values[j],(t.values[j]/30).toFixed(2)+'%']);
+ d={type:'pie',labels:t.labels,values:t.values,sort:false,textinfo:'label+percent',textposition:'inside',insidetextorientation:'horizontal',textfont:{size:15,color:'white'},marker:{colors:[blue,teal],line:{color:'white',width:3}},hovertemplate:'%{label} · %{value:,} profiles<extra></extra>'};opt.margin={t:12,b:12,l:8,r:8}
+ }else if(i===3){
+ head=['Label','Minimum','25%','Median','75%','Maximum'];rows=[['No',18,31,45,61,80],['Yes',18,44,58.5,71.75,80]];
+ d={type:'box',x:t.x.map(n=>n===1?'No':'Yes'),y:t.y,quartilemethod:'linear',line:{color:teal},fillcolor:'#b7e6df',name:'Age',boxpoints:false};x.title='Diabetes label';y.title='Age in years'
+ }else if(i===4){
+ let v=['Fever','Cough','Sore throat','Headache','Fatigue'];head=['Symptom',...v];rows=t.z.map((r,j)=>[v[j],...r]);d={type:'heatmap',x:v,y:v,z:t.z,zmin:-1,zmax:1,colorscale:[[0,'#ef996b'],[.5,'#f2f8f8'],[1,'#50b6ac']],showscale:false,xgap:2,ygap:2,hovertemplate:'%{x} × %{y}<br>Correlation %{z:.2f}<extra></extra>'};y.autorange='reversed';opt.annotations=[];v.forEach((s,j)=>v.forEach((p,k)=>opt.annotations.push({x:s,y:p,text:t.z[k][j].toFixed(2),showarrow:false,font:{size:small?10:14}})));if(small){x.tickangle=-48;y.tickfont={size:10};opt.margin.l=70;opt.margin.r=2}
+ }else if(i===5){
+ head=['Month','Test positivity'];rows=t.x.map((v,j)=>[v,t.y[j]+'%']);d={type:'scatter',mode:'lines+markers',x:t.x,y:t.y,line:{color:teal,width:3},marker:{size:9},hovertemplate:'%{x} · %{y:.1f}%<extra></extra>'};x.type='category';x.tickvals=t.x;x.ticktext=['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan'];y.rangemode='tozero';y.ticksuffix='%';x.title='May 2020 to January 2021';y.title='Test positivity';
+ let max=Math.max(...t.y);id('note').textContent=t.name+' reached its highest rate in this period in '+t.x[t.y.indexOf(max)]+' ('+max+'%). The January 2021 rate was '+t.y[8]+'%.';
+ }else{
+ head=['Place and month','Actual %','Prediction %'];rows=t.x.map((v,j)=>[t.text[j],v,t.y[j].toFixed(2)]);
+ d={type:'scatter',mode:'markers',x:t.x,y:t.y,text:t.text,marker:{size:9,opacity:.72,color:blue},hovertemplate:'%{text}<br>Actual %{x:.1f}%<br>Predicted %{y:.2f}%<extra></extra>'};let limit=choice.value==='42'?22:16;x.range=y.range=[0,limit];x.title='Actual (%)';y.title='Predicted (%)';opt.shapes=[{type:'line',x0:0,y0:0,x1:limit,y1:limit,line:{dash:'dash',color:'#537288',width:1.5}}];let err=t.x.reduce((s,v,j)=>s+Math.abs(v-t.y[j]),0)/70;id('note').textContent='Mean absolute error is '+err.toFixed(2)+' percentage points. Repeating the previous month gave the lowest error (2.39), ahead of multiple (4.18) and simple regression (4.37).'
+ }
+ id('numbers').innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ Plotly.newPlot('chart',[d],opt,{displayModeBar:false,responsive:true,scrollZoom:false})
+}
+</script>

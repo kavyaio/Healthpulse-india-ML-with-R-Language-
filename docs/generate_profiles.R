@@ -1,0 +1,18 @@
+set.seed(725)
+n <- 3000
+flag <- function(p) rbinom(n,1,p)
+age <- sample(18:80,n,replace=TRUE)
+bmi <- round(pmin(45,pmax(16,rnorm(n,25,4.7))),1)
+family <- flag(.32)
+activity <- sample(0:7,n,replace=TRUE)
+diabetes <- flag(plogis(-1.45+.035*(age-45)+.105*(bmi-25)+.8*family-.12*(activity-3)))
+covid <- flag(.36)
+cold <- flag(.28)
+symptom <- function(a,b,c) flag(a+b*covid+c*cold)
+d <- data.frame(DataSource="SYNTHETIC_DEMO",Age=age,BMI=bmi,FamilyHistoryDiabetes=family,ActiveDaysPerWeek=activity,FrequentUrination=flag(.17+.31*diabetes),ExcessiveThirst=flag(.13+.29*diabetes),Fever=symptom(.09,.43,.29),Cough=symptom(.16,.41,.32),SoreThroat=symptom(.12,.22,.39),Headache=symptom(.20,.21,.20),Fatigue=symptom(.19,.32,.24),SimulatedDiabetes=ifelse(diabetes,"Yes","No"),SimulatedCOVIDTest=ifelse(covid,"Positive","Negative"))
+p <- "HealthPulse_Synthetic_recreated.csv"
+write.csv(d,p,row.names=FALSE)
+x <- read.csv(p)
+stopifnot(nrow(x)==3000,ncol(x)==14,!anyNA(x),all(x$DataSource=="SYNTHETIC_DEMO"),all(table(x$SimulatedDiabetes,x$SimulatedCOVIDTest)>0),isTRUE(all.equal(x,d)))
+print(table(x$SimulatedDiabetes,x$SimulatedCOVIDTest))
+print(head(x,3))

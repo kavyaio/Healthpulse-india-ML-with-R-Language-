@@ -1,0 +1,41 @@
+# Local R and editor state
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Rprofile
+.Renviron*
+.Rapp.history
+Rplots.pdf
+*.Rproj.user
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credentials and deployment metadata
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+credentials.*
+.httr-oauth
+rsconnect/
+.rscignore.local
+**/accounts/
+**/tokens/
+
+# Generated exports, local archives and temporary files
+charts/
+*.zip
+*.log
+*.tmp
+*.bak
+*.tar.gz
+renv/library/
+renv/staging/
+HealthPulse_Synthetic_recreated.csv

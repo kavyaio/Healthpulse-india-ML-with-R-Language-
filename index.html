@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HealthPulse India · Analytics lab</title>
+  {{ headContent() }}
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#overview"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#007b6d"/><path d="M4 19h7l4-10 6 18 4-8h7" stroke="white" stroke-width="2.3" stroke-linejoin="round" fill="none"/></svg>HealthPulse <span>India</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#overview">Overview</a><a href="#lab">Prediction lab</a><a href="#charts">Charts</a><a href="#models">Models</a><a href="#data">Data</a>
+    </nav>
+    <small id="status" role="status">Connecting</small>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Each section is one screen. JavaScript changes the visible screen. -->
+  <section id="overview">
+    <div class="hero">
+      <svg viewBox="0 0 580 285" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" fill="none" stroke="#70e5ce" opacity=".18"/></pattern></defs>
+        <rect width="580" height="285" fill="url(#grid)"/>
+        <g id="waves" fill="none" stroke="#72e4c0" stroke-width="1"></g>
+        <path d="M0 147H151Q165 147 175 133T199 147H246L266 169 302 46 339 237 368 116 387 147H423Q439 147 454 128T484 147H580" fill="none" stroke="#a5fddd" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="302" cy="46" r="15" fill="#a5fddd" opacity=".25"/><circle cx="302" cy="46" r="5" fill="#bcffe4"/>
+      </svg>
+      <div><b class="eyebrow">Machine learning · R Shiny</b>
+        <h1>HealthPulse India</h1>
+        <p>Test two classifiers on fictional profiles and explore historical health trends across India.</p>
+        <div class="actions"><a class="btn" href="#lab">Open prediction lab &nbsp; →</a><a class="btn ghost" href="#charts">Explore 7 charts</a></div>
+      </div>
+    </div>
+    <div class="grid">
+      <article>
+        <div class="row"><h2>COVID-19 test positivity</h2><label class="compact"><span class="sr">State or UT</span><select id="region">{{ rateOptions }}</select></label></div>
+        <p class="sub">Government records · May 2020 – January 2021</p>
+        {{ plotlyOutput("overviewChart", height = "245px") }}
+        <div class="row note">{{ textOutput("trend_note",inline=TRUE) }} <a href="#charts" id="goLine">Explore trend →</a></div>
+      </article>
+      <article>
+        <h2>Classifier results</h2><p class="sub">599 held-out fictional profiles per task</p>
+        <div class="score"><span class="icon">D</span><div><strong>Diabetes</strong><p>K-nearest neighbours</p></div><div><strong>{{ diabetesAccuracy }}</strong><p>Accuracy</p></div></div>
+        <div class="score"><span class="icon purple">C</span><div><strong>COVID-19</strong><p>Random Forest</p></div><div><strong>{{ covidAccuracy }}</strong><p>Accuracy</p></div></div>
+        <p class="callout">The diabetes model missed 95 of 177 positives. Check recall alongside accuracy.</p>
+        <a href="#models">Compare models →</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- The lab uses explicit Yes/No choices and never stores submitted profiles. -->
+  <section id="lab" hidden>
+    <b class="eyebrow">Synthetic data · 3,000 profiles</b><h1>Prediction lab</h1>
+    <p class="warning">Fictional profiles only. These models learned simulated labels. They cannot diagnose illness or determine a test result.</p>
+    <div class="grid">
+      <article>
+        <div class="row"><h2>Fictional profile</h2><button id="example">Load example</button></div>
+        <label>Exercise<select id="exercise"><option value="diabetes">Diabetes</option><option value="covid">COVID-19</option></select></label>
+        <label class="method">Model<select id="classifier">
+          <option value="Tree">Decision Tree</option>
+          <option value="Forest">Random Forest</option>
+          <option value="KNN">KNN</option>
+          <option value="KNN_PCA">KNN + PCA</option>
+        </select></label>
+        <form id="profileForm" autocomplete="off">
+          <div id="fields"></div>
+          <div class="actions"><button class="btn" type="button" id="run" disabled>Run model →</button><button type="reset">Reset</button></div>
+        </form>
+      </article>
+      <article class="result"><b class="eyebrow" id="algorithm"></b><h2>Simulated result</h2>
+        <div id="answer" role="status">Complete the profile or load an example, then run the model.</div>
+        <p id="explanation"></p><p>For classroom practice only. This label has no clinical meaning.</p>
+        <a id="goModel" href="#models">View model performance →</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="charts" hidden>
+    <b class="eyebrow">Data visualization</b><h1>Chart explorer</h1>
+    <article>
+      <div class="controls">
+        <label>Chart<select id="graph">
+          <option value="bar">01 · Diabetes labels — Bar</option>
+          <option value="hist">02 · Ages — Histogram</option>
+          <option value="pie">03 · COVID labels — Pie</option>
+          <option value="box">04 · Age by label — Box plot</option>
+          <option value="heat">05 · Symptoms — Heatmap</option>
+          <option value="line">06 · Monthly positivity — Line</option>
+          <option value="reg">07 · Actual vs predicted — Regression</option>
+        </select></label>
+        <label id="placeBox" hidden>State or UT<select id="place">{{ rateOptions }}</select></label>
+        <label id="methodBox" hidden>Prediction method<select id="method"><option value="multiple">Multiple regression</option><option value="simple">Simple regression</option><option value="baseline">Repeat last month</option></select></label>
+      </div>
+      <p id="origin" class="sub"></p>
+      {{ plotlyOutput("plot",height="390px") }}
+      <p id="reading" class="callout"></p>
+      <details><summary>View chart data</summary>{{ uiOutput("numbers") }}</details>
+    </article>
+  </section>
+
+  <section id="models" hidden>
+    <b class="eyebrow">Evaluation · Synthetic profiles</b><h1>Model comparison</h1>
+    <article>
+      <label>Classification task<select id="task"><option value="diabetes">Diabetes</option><option value="covid">COVID-19</option></select></label>
+      <p>Each task uses 2,401 training rows and 599 test rows. The same five folds compare candidates within each task. F1 balances precision and recall.</p>
+      {{ uiOutput("comparison") }}
+    </article>
+    <article><h2>Historical regression errors</h2>
+      <p>70 state-month observations · December 2020 and January 2021</p>
+      {{ errorTable }}
+      <p>MAE and RMSE use percentage points. Repeating the previous month had the lowest average error. All three test R² values were negative.</p>
+    </article>
+  </section>
+
+  <section id="data" hidden>
+    <b class="eyebrow">Sources &amp; methods</b><h1>Data library</h1>
+    <article>
+      <div class="controls">
+        <label>Dataset<select id="dataset"><option value="profiles">Fictional profiles</option><option value="covid">COVID-19 positivity</option><option value="screening">Diabetes screening</option></select></label>
+        <label id="covidBox" hidden>State or UT<select id="covidState">{{ rateOptions }}</select></label>
+        <label id="screenBox" hidden>State or UT<select id="diabetesState">{{ screeningOptions }}</select></label>
+        <label id="partialBox" hidden><input type="checkbox" id="partial"> Include partial FY 2025–26</label>
+      </div>
+      <p id="aboutData"></p>
+      {{ uiOutput("sample") }}
+      <div class="actions">{{ downloadLink("download","Download selected CSV ↓",class="btn") }}</div>
+    </article>
+    <article><h2>Where the data comes from</h2>
+      <p>The fictional profiles use 1 for Yes and 0 for No. Their generated answers are for training practice. The government tables describe regions and are kept separate from the profiles.</p>
+      <p><a href="https://sansad.in/getFile/loksabhaquestions/annex/175/AU2014.pdf?source=pqals" target="_blank" rel="noopener">COVID-19 · Lok Sabha question 2014 ↗</a> · Annexure I, 35 states and UTs</p>
+      <p><a href="https://sansad.in/getFile/annex/269/AU270_OrDK5V.pdf?source=pqars" target="_blank" rel="noopener">Diabetes · Rajya Sabha question 270 ↗</a> · 31 states and UTs</p>
+    </article>
+  </section>
+  <footer>HealthPulse India &nbsp; / &nbsp; Academic demonstration only <a href="#data">Data sources</a></footer>
+</main>
+</body></html>
